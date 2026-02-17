@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Runtime.InteropServices;
@@ -271,67 +272,72 @@ class Program
         initDownloadProgressBar(downloadUrl, downloadFile, downloadVersionFileCompletedAction);
     }
 
-    private static void downloadFile(string patchPath, string downloadUrl, string downloadFile)
+    private static void downloadFile(string[] patchPath, string[] downloadUrl, string[] downloadFile)
     {
+        int length = patchPath.Length;
         Action downloadModCompletedAction = () =>
         {
-            Console.WriteLine("Download completed:  " + downloadFile);
-            Console.WriteLine("Start patching path " + patchPath);
+            for (int i = 0; i < length; i++) {
+                Console.WriteLine("Download completed:  " + downloadFile[i]);
+                Console.WriteLine("Start patching path " + patchPath[i]);
 
-            string zipPath = downloadFile;
-            string appDir = patchPath;
-            string extractDirectory = appDir;
+                string zipPath = downloadFile[i];
+                string appDir = patchPath[i];
+                string extractDirectory = appDir;
 
-            Console.WriteLine("Extract zip file: " + zipPath);
-            Console.WriteLine("Extract to directory " + extractDirectory);
+                Console.WriteLine("Extract zip file: " + zipPath);
+                Console.WriteLine("Extract to directory " + extractDirectory);
 
-            try
-            {
-                ZipFile.ExtractToDirectory(zipPath, extractDirectory, Encoding.UTF8, true);
-            }
-            catch (Exception ex)
-            {
-            }
-
-            string bitchlandModManagerDir = Path.Combine(appDir, "BitchlandModManager");
-
-            if (!Directory.Exists(bitchlandModManagerDir))
-            {
-                return;
-            }
-
-            string[] files = Directory.GetFiles(bitchlandModManagerDir);
-
-            if (files == null || files.Length == 0)
-            {
-                return;
-            }
-
-            foreach (string file in files)
-            {   
-                if (!File.Exists(file))
+                try
                 {
-                    continue;
+                    ZipFile.ExtractToDirectory(zipPath, extractDirectory, Encoding.UTF8, true);
+                }
+                catch (Exception ex)
+                {
                 }
 
-                string targetFile = Path.Combine(appDir, Path.GetFileName(file));
+                string bitchlandModManagerDir = Path.Combine(appDir, "BitchlandModManager");
 
-                Console.WriteLine("Copy file: " + targetFile);
+                if (!Directory.Exists(bitchlandModManagerDir))
+                {
+                    return;
+                }
 
-                File.Copy(file, targetFile, true);
+                string[] files = Directory.GetFiles(bitchlandModManagerDir);
 
-                File.Delete(file);
+                if (files == null || files.Length == 0)
+                {
+                    return;
+                }
+
+                foreach (string file in files)
+                {
+                    if (!File.Exists(file))
+                    {
+                        continue;
+                    }
+
+                    string targetFile = Path.Combine(appDir, Path.GetFileName(file));
+
+                    Console.WriteLine("Copy file: " + targetFile);
+
+                    File.Copy(file, targetFile, true);
+
+                    File.Delete(file);
+                }
+
+                Directory.Delete(bitchlandModManagerDir, true);
+                File.Delete(zipPath);
+                Console.WriteLine("Patch path completed: " + patchPath[i]);
             }
-
-            Directory.Delete(bitchlandModManagerDir, true);
-            File.Delete(zipPath);
-            Console.WriteLine("Patch path completed: " + patchPath);
         };
 
-        initDownloadProgressBar(downloadUrl, downloadFile, downloadModCompletedAction);
+        Action action = buildAction(0, length, downloadUrl, downloadFile, downloadModCompletedAction);
+
+        action.Invoke();
     }
 
-    private Action buildAction(int i, int length, string[] downloadUrls, string[] downloadFiles, Action lastAction)
+    private static Action buildAction(int i, int length, string[] downloadUrls, string[] downloadFiles, Action lastAction)
     {
         Action nextAction = null;
 
@@ -993,12 +999,18 @@ class Program
 
         Console.WriteLine("--------------------------------------------------------------------");
 
+        Console.WriteLine("Please wait, it takes a while to find patch paths");
+
         string[] paths = getGamePaths();
 
         if (paths == null)
         {
             return;
         }
+
+        List<string> directories = new List<string>();
+        List<string> urls = new List<string>();
+        List<string> files = new List<string>();
 
         for (int i = 0; i < paths.Length; i++) {
                 
@@ -1015,10 +1027,15 @@ class Program
             string downloadUrl = "https://github.com/wolfitdm/BitchlandModManager/releases/download/1.0.0/BitchlandModManager.zip";
             string downloadFileS = Path.Combine(directory, "BitchlandModManager.zip");
 
-            downloadFile(directory, downloadUrl, downloadFileS);
-
-            while (backgroundWorker.IsBusy);
+            directories.Add(directory);
+            urls.Add(downloadUrl);
+            files.Add(downloadFileS);
         }
+
+        downloadFile(directories.ToArray(), urls.ToArray(), files.ToArray());
+
+        while (backgroundWorker.IsBusy) ;
+
         Console.ReadKey();
     }
     static string GetParentDir(string path)
@@ -1073,8 +1090,10 @@ class Program
         string parentDir = null;
         string[] files = null;
 
+        List<string> filesFounded = new List<string>();
+
         int trys = 0;
-        int maxTrys = 30;
+        int maxTrys = 8;
 
         do
         {
@@ -1086,8 +1105,19 @@ class Program
                 parentDir = currentDir;
 
             files = SearchFiles(parentDir, "Bitch Land.exe");
+            if (files != null && files.Length > 0)
+            {
+                foreach (string file in files)
+                {
+                    if (filesFounded.Contains(file))
+                        continue;
+                    filesFounded.Add(file);
+                }
+            }
             trys++;
-        } while (files.Length <= 0 && trys < maxTrys);
+        } while (trys < maxTrys);
+
+        files = filesFounded.ToArray();
 
         return files;
     }
