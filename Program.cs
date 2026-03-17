@@ -271,7 +271,42 @@ class Program
 
         initDownloadProgressBar(downloadUrl, downloadFile, downloadVersionFileCompletedAction);
     }
+    static void CopyDirectory(string sourceDir, string destDir)
+    {
+        // Validate source directory
+        if (!Directory.Exists(sourceDir))
+        {
+            return;
+        }
 
+        // Create destination directory if it doesn't exist
+        Directory.CreateDirectory(destDir);
+
+        // Copy all files
+        foreach (string filePath in Directory.GetFiles(sourceDir))
+        {
+            string fileName = Path.GetFileName(filePath);
+            string destFilePath = Path.Combine(destDir, fileName);
+
+            try
+            {
+                File.Copy(filePath, destFilePath, overwrite: true);
+            }
+            catch (IOException ex)
+            {
+                Console.WriteLine($"Error copying file '{fileName}': {ex.Message}");
+            }
+        }
+
+        // Recursively copy subdirectories
+        foreach (string subDirPath in Directory.GetDirectories(sourceDir))
+        {
+            string subDirName = Path.GetFileName(subDirPath);
+            string destSubDirPath = Path.Combine(destDir, subDirName);
+
+            CopyDirectory(subDirPath, destSubDirPath);
+        }
+    }
     private static void downloadFile(string[] patchPath, string[] downloadUrl, string[] downloadFile)
     {
         int length = patchPath.Length;
@@ -324,6 +359,29 @@ class Program
                     File.Copy(file, targetFile, true);
 
                     File.Delete(file);
+                }
+
+                string[] dirs = Directory.GetDirectories(bitchlandModManagerDir);
+
+                if (dirs == null || dirs.Length == 0)
+                {
+                    return;
+                }
+
+                foreach (string dir in dirs)
+                {
+                    if (!Directory.Exists(dir))
+                    {
+                        continue;
+                    }
+
+                    string targetFile = Path.Combine(appDir, Path.GetFileName(dir));
+
+                    Console.WriteLine("Copy dir: " + targetFile);
+
+                    CopyDirectory(dir, targetFile);
+
+                    Directory.Delete(dir, recursive: true);
                 }
 
                 Directory.Delete(bitchlandModManagerDir, true);
