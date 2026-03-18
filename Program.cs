@@ -333,6 +333,16 @@ class Program
 
                 string bitchlandModManagerDir = Path.Combine(appDir, "BitchlandModManager");
 
+                if (use_x86_StandaloneVersion)
+                {
+                    bitchlandModManagerDir = Path.Combine(appDir, "BitchlandModManager_WinX86_Standalone");
+                }
+
+                if (use_x64_StandaloneVersion)
+                {
+                    bitchlandModManagerDir = Path.Combine(appDir, "BitchlandModManager_WinX64_Standalone");
+                }
+
                 if (!Directory.Exists(bitchlandModManagerDir))
                 {
                     return;
@@ -1041,6 +1051,10 @@ class Program
             }
         }
     }
+
+    public static bool use_x86_StandaloneVersion = false;
+    public static bool use_x64_StandaloneVersion = false;
+
     static void Main()
     {
         init();
@@ -1084,6 +1098,18 @@ class Program
 
             string downloadUrl = "https://github.com/wolfitdm/BitchlandModManager/releases/download/1.0.0/BitchlandModManager.zip";
             string downloadFileS = Path.Combine(directory, "BitchlandModManager.zip");
+
+            if (use_x86_StandaloneVersion)
+            {
+                downloadUrl = "https://github.com/wolfitdm/BitchlandModManager/releases/download/1.0.0/BitchlandModManager_WinX86_Standalone.zip";
+                downloadFileS = Path.Combine(directory, "BitchlandModManager_WinX86_Standalone.zip");
+            }
+
+            if (use_x64_StandaloneVersion)
+            {
+                downloadUrl = "https://github.com/wolfitdm/BitchlandModManager/releases/download/1.0.0/BitchlandModManager_WinX64_Standalone.zip";
+                downloadFileS = Path.Combine(directory, "BitchlandModManager_WinX64_Standalone.zip");
+            }
 
             directories.Add(directory);
             urls.Add(downloadUrl);
